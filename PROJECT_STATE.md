@@ -1,0 +1,13 @@
+# PROJECT_STATE — Pembukuan Souvenir & Seragam
+Diperbarui: 2026-12-01 (CP-6)
+
+**Status:** Berfungsi (v1.3). Pembukuan + sinkronisasi Supabase; **login = akun Supabase (email+sandi), tanpa login pengguna aplikasi** (CP-5). Diuji otomatis terhadap server Supabase TIRUAN.
+**Stack:** HTML/CSS/JS vanilla, satu halaman, localStorage (`ums_db_v1`), Google Identity Services + Drive REST v3 (drive.file), **Supabase Auth + PostgREST via fetch (tanpa library)**. Tanpa dependensi npm.
+**Struktur:** src/ (app.js, **sync.js**, **export.js**, styles.css, index.template.html) → build.py → index.html (mandiri). supabase/schema.sql (tabel `ums_records` + RLS, juga di-inline ke UI). tests/smoke.js, tests/sync.js, tests/export.js (+ check_xlsx.py), tests/mock-supabase.js.
+**Sinkronisasi (ringkas):** record per baris (collection,id,data jsonb,deleted,updated_at server). LWW per record via `_m`; tombstone untuk hapus; counters.spk = max. Kunci localStorage: `ums_sync_cfg`, `ums_sync_snap`, `ums_sync_tomb`. Pemicu: save() (debounce 1,5 dtk), 30 dtk, visibilitychange, online.
+**Login (CP-5):** halaman login = email + sandi akun Supabase. `supabase/config.json` (url, key publishable, email kosong; tanpa sandi) disisipkan build.py sebagai `window.__SBCFG__` (tanpa file itu, kolom URL & kunci muncul di login). Sesi = refresh token di `ums_sync_cfg`; Keluar menghapus data lokal + sesi. Tidak ada lagi daftar pengguna/peran; semua akun = akses penuh. Cache tampilan login: `ums_brand`.
+**Ekspor Excel (CP-6):** CSV dihapus. Tombol "Excel / Cetak" (`reportMenu`/`bindReportMenu`) di Order, Invoice, Produksi, Pengeluaran → `.xlsx` (2 sheet tiap laporan) atau cetak landscape. Laporan didefinisikan per halaman: `ordersReport`, `invoicesReport`, `productionReport`, pengeluaran (inline). Sortir tanggal + rentang tanggal di Order & Invoice; filter status bayar di Invoice (`invoiceList()`, state `inv*`/`ord*` di `pageState`).
+**Verifikasi:** `python3 build.py && node tests/smoke.js && node tests/sync.js` — lulus (smoke OK, 0 error JS; sync lulus 0 error JS; **node tests/export.js** lulus: unduhan 6 jenis laporan, validasi openpyxl, total = jumlah data) pada 2026-12-01.
+**Belum diverifikasi:** (1) sinkronisasi ke proyek Supabase ASLI (butuh URL, anon key, user Auth, SQL dijalankan); (2) Google Drive end-to-end; (3) cetak fisik & buka .xlsx di Microsoft Excel asli (diuji openpyxl+LibreOffice); (4) Realtime/websocket (tidak ada; polling).
+**Catatan akurasi:** folder bukan repositori Git (tidak ada .git). `dist/artifact.html` tidak ada di zip tetapi dibuat ulang oleh build.py.
+**Berikutnya:** lihat TASKS.md.
